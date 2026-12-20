@@ -15,7 +15,8 @@ normal=("$images"/*"-$profile-kernel.bin")
 rescue=("$images"/*"-$profile-initramfs-kernel.bin")
 rootfs=("$images"/*"-$profile-squashfs-rootfs.img")
 manifest=("$images"/*"-$profile.manifest")
-configs=("$base"/lede/build_dir/target-aarch64*/linux-rockchip_armv8/linux-6.18.66/.config)
+version=$(python3 -B scripts/ci.py kernel)
+configs=("$base"/lede/build_dir/target-aarch64*/linux-rockchip_armv8/"linux-$version"/.config)
 for group in normal rescue rootfs manifest configs; do
   declare -n arr=$group
   [[ ${#arr[@]} == 1 ]] || { echo "Expected one $group, found ${#arr[@]}"; exit 1; }

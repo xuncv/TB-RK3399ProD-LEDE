@@ -43,7 +43,14 @@ OFFLINE=1 make prepare
 
 在仓库 **Actions → Build TB-RK3399ProD 16GB → Run workflow** 选择 `main` 手动执行；Fork 后需先启用 Actions。只使用 GitHub 托管的 Ubuntu 24.04 临时虚拟机，不要改成复用生产机器的自托管 Runner。工作流会按需清理虚拟机预装的部分开发套件，并检查剩余磁盘空间。
 
-工作流只需要 `contents: read`。每次运行独立生成测试密钥，不需要配置 Secrets，不使用共享缓存，不上传固件、日志包或密钥。成功后在 Summary 查看校验值，在日志查看模拟测试；失败时先查看出错步骤和末尾诊断。测试签名不适用于升级已安装的其他固件。
+- `stable`（默认）使用已提交的 `SOURCES.sha256`，Linux 6.18.66。
+- `latest` 获取 Lean、LuCI、packages、routing、helloworld 默认分支的提交，检查 GitHub 归档中的提交标识并首次记录 SHA256。内核版本与预期哈希来自同一 Lean 提交，限 6.18.y；跨系列、补丁或配置不兼容时停止。首次记录散列不代表上游代码已审核。板级提交和 15 项 SHA256 不变。
+
+每天北京时间 02:47 检查上游（GitHub 可能延迟）。定时任务对比 Stable 和当前项目提交近期成功的 Latest 记录，同一组合不重复构建；手动运行可强制重建。清单只在临时工作副本中更新，不改动 `main` 或创建 Release。解析任务用只读权限查询历史，编译任务仅需 `contents: read`，无需额外 Secrets。
+
+离线测试通过后登录 GitHub，在该次运行的 **Summary → Artifacts** 下载测试包（7 天）。解压后先阅读 `SAFETY.md`，执行 `sha256sum -c SHA256SUMS`。`build.json` 记录项目提交、上游和板级提交、内核及运行编号；附实际清单、配置种子和 `packages.manifest`。不上传私钥、原始工作区或日志包。
+
+**每次构建生成并丢弃独立测试密钥。** 不同批次不互信，不能拿测试包给生产设备升级。即便首次经 USB 安装测试镜像，也无法使用下一次运行的密钥签发在线更新。需要长期升级时应自行保管独立的正式密钥并在可信环境签名。
 
 ## 编译与签名
 

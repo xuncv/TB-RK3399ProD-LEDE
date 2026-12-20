@@ -31,7 +31,9 @@ for sym in TARGET_rockchip_armv8_DEVICE_toybrick_tb-rk3399prod LINUX_6_18 TARGET
   grep -Fxq "CONFIG_$sym=y" .config || { echo "missing CONFIG_$sym"; exit 1; }
 done
 if grep -Eq '^CONFIG_(TARGET_x86|TESTING_KERNEL|PACKAGE_luci-app-ssr-plus|TARGET_ROOTFS_EXT4FS)=y' .config; then exit 1; fi
-sha256sum -c <<< 'ec20b4abccab56c0656ae93aa869d650b3436edb6a88cf557b66fb44911811a9  dl/linux-6.18.66.tar.xz'
+version=$(cd "$base" && python3 -B scripts/ci.py kernel)
+checksum=$(awk -v src="archives/linux-$version.tar.xz" '$2 == src {print $1}' ../SOURCES.sha256)
+sha256sum -c <<< "$checksum  dl/linux-$version.tar.xz"
 for stage in tools/install toolchain/install target/linux/prepare target/linux/compile world; do
   status "building $stage"
   if [[ $stage == world ]]; then

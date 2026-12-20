@@ -40,9 +40,9 @@ for feed in packages luci routing helloworld; do
   extract "${owner}__${feed}" "feed-src/$feed"
   printf 'src-link %s %s/feed-src/%s\n' "$feed" "$root" "$feed" >> lede/feeds.conf
 done
-kernel=linux-6.18.66.tar.xz
-cp --reflink=auto "archives/$kernel" lede/dl/
-tar -xJf "archives/$kernel" --strip-components=1 -C probe linux-6.18.66/drivers/phy/rockchip linux-6.18.66/drivers/usb/dwc3 linux-6.18.66/drivers/devfreq linux-6.18.66/drivers/pci/controller
+kernel="linux-$(python3 -B scripts/ci.py kernel)"
+cp --reflink=auto "archives/$kernel.tar.xz" lede/dl/
+tar -xJf "archives/$kernel.tar.xz" --strip-components=1 -C probe "$kernel"/drivers/{phy/rockchip,usb/dwc3,devfreq,pci/controller}
 python3 port.py
 cd lede
 ./scripts/feeds update -a >../logs/feeds.log 2>&1

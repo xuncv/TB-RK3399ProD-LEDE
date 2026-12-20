@@ -1,17 +1,53 @@
 name: Build TB-RK3399ProD 16GB
 
+run-name: Toybrick 16GB · ${{ inputs.mode || 'latest' }} · ${{ github.event_name }}
+
 on:
+  schedule:
+    - cron: '47 18 * * *'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Source channel
+        type: choice
+        required: true
+        default: stable
+        options: [stable, latest]
+
+env:
+  MODE: ${{ inputs.mode || 'latest' }}
 
 permissions:
   contents: read
 
 concurrency:
-  group: toybrick-build-${{ github.ref }}
+  group: toybrick-build-${{ github.ref }}-${{ inputs.mode || 'latest' }}
   cancel-in-progress: false
 
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      refs: ${{ steps.resolve.outputs.refs }}
+      job: ${{ steps.resolve.outputs.job }}
+      build: ${{ steps.resolve.outputs.build }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/ci.py plan
+
   build:
+    needs: plan
+    name: ${{ needs.plan.outputs.job }}
+    if: needs.plan.outputs.build == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     env:
@@ -58,17 +94,24 @@ jobs:
           fi
           busybox ash -n upgrade/platform.sh
 
-      - name: Fetch and prepare the pinned LEDE and board sources
+      - name: Create isolated source locks
         env:
-          GIT_CEILING_DIRECTORIES: ${{ github.workspace }}
+          REFS: ${{ needs.plan.outputs.refs }}
+        run: python3 -B scripts/ci.py lock
+
+      - name: Fetch and prepare the pinned LEDE and board sources
+        working-directory: work
+        env:
+          GIT_CEILING_DIRECTORIES: ${{ github.workspace }}/work
         run: |
           umask 022
           make prepare
           (cd inputs && sha256sum -c ../BOARD.sha256)
 
       - name: Compile and sign with a new test key
+        working-directory: work
         env:
-          GIT_CEILING_DIRECTORIES: ${{ github.workspace }}
+          GIT_CEILING_DIRECTORIES: ${{ github.workspace }}/work
           TB_KEY_ACTION: init-key
           JOBS: '4'
         run: |
@@ -85,21 +128,28 @@ jobs:
           make build
 
       - name: Verify images and simulate upgrades on regular files
+        working-directory: work
         run: |
           set -euo pipefail
           (cd verified-lean-sysupgrade && sha256sum -c SHA256SUMS)
           make test-upgrade
-          {
-            echo '### Offline checks passed — not a hardware test or a release'
-            echo '```'
-            cat verified-lean-sysupgrade/SHA256SUMS
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Assemble verified downloads and build records
+        run: python3 -B scripts/ci.py stage
+
+      - name: Upload test images (not a Release)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: toybrick-16gb-${{ env.MODE }}-test-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifact/
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 7
 
       - name: Show diagnostic tails on failure
         if: failure()
         run: |
-          for log in status logs/feeds.log logs/config.log logs/build.log; do
+          for log in work/status work/logs/feeds.log work/logs/config.log work/logs/build.log; do
             if [[ -f "$log" ]]; then
               echo "--- $log"
               tail -n 45 "$log" | cut -c1-300
@@ -109,4 +159,4 @@ jobs:
 
       - name: Discard ephemeral signing key
         if: always()
-        run: rm -f -- keys/firmware.sec
+        run: rm -f -- work/keys/firmware.sec

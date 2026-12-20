@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Port the pinned Toybrick board inputs to a *separate* Lean 6.18.66 snapshot."""
+"""Port the pinned Toybrick board inputs to a separate Lean 6.18.y snapshot."""
+from scripts.ci import kernel_version
 from pathlib import Path
 import difflib
 import re
@@ -13,7 +14,8 @@ rk = lean / 'target/linux/rockchip'
 kpatch = rk / 'patches-6.18'
 probe = root / 'probe'
 assert 'KERNEL_PATCHVER:=6.18\n' in (rk/'Makefile').read_text()
-assert 'LINUX_VERSION-6.18 = .66' in (lean/'include/kernel-6.18').read_text()
+version = kernel_version(root)
+assert f'LINUX_VERSION-6.18 = .{version.split(".")[-1]}' in (lean/'include/kernel-6.18').read_text().splitlines()
 assert (probe/'drivers/usb/dwc3/core.c').is_file()
 patch = next((source/'patches/openwrt').glob('0001-*.patch')).read_text()
 

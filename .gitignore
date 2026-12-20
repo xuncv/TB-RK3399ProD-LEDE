@@ -26,6 +26,7 @@
 /scripts/*
 !/scripts/board.py
 !/scripts/check.py
+!/scripts/ci.py
 !/scripts/fetch.sh
 !/scripts/pack-16g.sh
 !/upgrade/

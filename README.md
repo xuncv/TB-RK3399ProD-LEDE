@@ -2,7 +2,7 @@
 
 [![GitHub Actions](https://github.com/xuncv/TB-RK3399ProD-LEDE/actions/workflows/build.yml/badge.svg)](https://github.com/xuncv/TB-RK3399ProD-LEDE/actions/workflows/build.yml)
 
-这是独立的板级移植工程，不是 LEDE 源码镜像。它把固定版本的 Toybrick 板级输入适配到 `coolsnowwolf/lede` 的 `rockchip/armv8`，生成带有中文 LuCI、PassWall2 和 sing-box 的 Linux 6.18.66 固件。没有预置用户网络、分流策略、节点或签名密钥。
+这是独立的板级移植工程，不是 LEDE 源码镜像。它把固定版本的 Toybrick 板级输入适配到 `coolsnowwolf/lede` 的 `rockchip/armv8`，生成带有中文 LuCI、PassWall2 和 sing-box 的 Linux 6.18.y 固件。没有预置用户网络、分流策略、节点或签名密钥。
 
 **开发预览，暂不提供可直接刷写的发行版。** 只针对已具备兼容启动链、且分区布局完全匹配的 16GB 板。不是原厂系统的一键转换工具。请先阅读 [设备与升级限制](docs/SAFETY.md) 和 [上游来源及许可说明](NOTICE.md)。
 
@@ -17,7 +17,7 @@ make sources
 
 完整的 Linux 构建步骤、如何复用已有归档和如何保管升级签名密钥见 [构建说明](docs/BUILD.md)。
 
-也可以 Fork 后在 **Actions → Build TB-RK3399ProD 16GB → Run workflow** 手动启动试编译。工作流使用临时签名密钥，仅执行构建、镜像检查和普通文件模拟测试，不发布可刷写的固件。
+在 **Actions → Build TB-RK3399ProD 16GB → Run workflow** 选择 `stable`（固定 6.18.66）或 `latest`（跟随上游 6.18.y）。成功后可在该次运行的 **Artifacts** 下载测试镜像和构建记录，保留 7 天。**临时密钥每次不同，不能用来给现有生产设备升级，也不能在不同运行间直接升级。** 不要强刷。
 
 | 入口 | 用途 |
 | --- | --- |
