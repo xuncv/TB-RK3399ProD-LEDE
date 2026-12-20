@@ -1,0 +1,112 @@
+name: Build TB-RK3399ProD 16GB
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: toybrick-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      GIT_TERMINAL_PROMPT: '0'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Check the source allowlist and pinned URLs
+        run: |
+          set -euo pipefail
+          python3 -B scripts/check.py --index
+          make sources
+
+      - name: Prepare the disposable GitHub runner
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          df -h .
+          # Only remove unused preinstalled SDKs on the ephemeral hosted VM.
+          if (( $(df -BG --output=avail . | tail -1 | tr -dc '0-9') < 46 )); then
+            sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          fi
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+            antlr3 asciidoc autoconf automake autopoint binutils bison build-essential \
+            busybox bzip2 ca-certificates clang cmake cpio curl device-tree-compiler \
+            e2fsprogs file flex g++-multilib gawk gcc-multilib genisoimage gettext git \
+            gperf help2man intltool libelf-dev libfuse-dev libglib2.0-dev libgmp-dev \
+            libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libnsl-dev libreadline-dev \
+            libssl-dev libtool llvm ninja-build patch pkgconf python3 python3-dev \
+            python3-pyelftools python3-setuptools rsync scons squashfs-tools subversion \
+            swig texinfo time uglifyjs unzip util-linux wget xmlto xxd xz-utils zlib1g-dev zstd
+          sudo apt-get clean
+          df -h .
+          if (( $(df -B1 --output=avail . | tail -1) < 32 * 1024**3 )); then
+            echo '::error::Less than 32 GiB available for the full LEDE build.'
+            exit 1
+          fi
+          busybox ash -n upgrade/platform.sh
+
+      - name: Fetch and prepare the pinned LEDE and board sources
+        env:
+          GIT_CEILING_DIRECTORIES: ${{ github.workspace }}
+        run: |
+          umask 022
+          make prepare
+          (cd inputs && sha256sum -c ../BOARD.sha256)
+
+      - name: Compile and sign with a new test key
+        env:
+          GIT_CEILING_DIRECTORIES: ${{ github.workspace }}
+          TB_KEY_ACTION: init-key
+          JOBS: '4'
+        run: |
+          set -euo pipefail
+          umask 022
+          test ! -e keys
+          (while sleep 120; do
+            tail -n 1 status || true
+            tail -n 3 logs/build.log | cut -c1-180 || true
+            df -h . | tail -1
+          done) &
+          monitor=$!
+          trap 'kill "$monitor" 2>/dev/null || true' EXIT
+          make build
+
+      - name: Verify images and simulate upgrades on regular files
+        run: |
+          set -euo pipefail
+          (cd verified-lean-sysupgrade && sha256sum -c SHA256SUMS)
+          make test-upgrade
+          {
+            echo '### Offline checks passed — not a hardware test or a release'
+            echo '```'
+            cat verified-lean-sysupgrade/SHA256SUMS
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Show diagnostic tails on failure
+        if: failure()
+        run: |
+          for log in status logs/feeds.log logs/config.log logs/build.log; do
+            if [[ -f "$log" ]]; then
+              echo "--- $log"
+              tail -n 45 "$log" | cut -c1-300
+            fi
+          done
+          df -h .
+
+      - name: Discard ephemeral signing key
+        if: always()
+        run: rm -f -- keys/firmware.sec

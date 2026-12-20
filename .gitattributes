@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.sha256 text eol=lf
+*.config text eol=lf
+Makefile text eol=lf
