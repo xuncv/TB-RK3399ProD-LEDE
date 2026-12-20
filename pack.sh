@@ -25,7 +25,7 @@ done
 for key in DWMAC_ROCKCHIP MMC_SDHCI_OF_ARASAN MMC_BLOCK SQUASHFS EXT4_FS OVERLAY_FS BLK_DEV_LOOP USB_DWC3_DUAL_ROLE PHY_ROCKCHIP_TYPEC TYPEC_FUSB302 ARM_RK3399_DMC_DEVFREQ_ROUND_PROBE_ONLY DRM_ROCKCHIP ROCKCHIP_DW_HDMI; do
   grep -Fxq "CONFIG_$key=y" "$configs" || { echo "Kernel option missing: $key"; exit 1; }
 done
-for pkg in sing-box luci-app-passwall2 kmod-nft-tproxy kmod-tun firewall4 e2fsprogs; do
+for pkg in opkg sing-box luci-app-passwall2 kmod-nft-tproxy kmod-tun firewall4 e2fsprogs; do
   grep -E "^$pkg - " "$manifest" || { echo "Missing package $pkg"; exit 1; }
 done
 [[ $(stat -c %s "$rootfs") == 134217728 && $(od -An -tx1 -N4 "$rootfs" | tr -d ' \n') == 68737173 ]]

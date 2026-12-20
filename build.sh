@@ -27,10 +27,10 @@ trap 'rc=$?; if (( rc != 0 )); then status "FAIL stage=$stage rc=$rc"; fi' EXIT
 status "start user=$(id -un) umask=$(umask)"
 (cd inputs && sha256sum -c ../BOARD.sha256)
 cd lede
-for sym in TARGET_rockchip_armv8_DEVICE_toybrick_tb-rk3399prod LINUX_6_18 TARGET_ROOTFS_SQUASHFS PACKAGE_kmod-nft-tproxy PACKAGE_sing-box SING_BOX_BUILD_UTLS SING_BOX_BUILD_QUIC PACKAGE_luci-app-passwall2 PACKAGE_luci-app-passwall2_Basic_Core_SingBox; do
+for sym in PACKAGE_opkg SIGNED_PACKAGES SIGNATURE_CHECK TARGET_rockchip_armv8_DEVICE_toybrick_tb-rk3399prod LINUX_6_18 TARGET_ROOTFS_SQUASHFS PACKAGE_kmod-nft-tproxy PACKAGE_sing-box SING_BOX_BUILD_UTLS SING_BOX_BUILD_QUIC PACKAGE_luci-app-passwall2 PACKAGE_luci-app-passwall2_Basic_Core_SingBox; do
   grep -Fxq "CONFIG_$sym=y" .config || { echo "missing CONFIG_$sym"; exit 1; }
 done
-if grep -Eq '^CONFIG_(TARGET_x86|TESTING_KERNEL|PACKAGE_luci-app-ssr-plus|TARGET_ROOTFS_EXT4FS)=y' .config; then exit 1; fi
+if grep -Eq '^CONFIG_(USE_APK|TARGET_x86|TESTING_KERNEL|PACKAGE_luci-app-ssr-plus|TARGET_ROOTFS_EXT4FS)=y' .config; then exit 1; fi
 version=$(cd "$base" && python3 -B scripts/ci.py kernel)
 checksum=$(awk -v src="archives/linux-$version.tar.xz" '$2 == src {print $1}' ../SOURCES.sha256)
 sha256sum -c <<< "$checksum  dl/linux-$version.tar.xz"

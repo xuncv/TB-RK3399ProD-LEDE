@@ -31,6 +31,8 @@ extract() {
   tar -xzf "$src" --strip-components=1 -C "$2"
 }
 extract coolsnowwolf__lede lede
+# Source archives have no .git. Supply getver.sh with the pinned LEDE revision.
+python3 -B scripts/ci.py revision > lede/version
 mkdir -p lede/dl
 : > lede/feeds.conf
 for feed in packages luci routing helloworld; do
@@ -49,6 +51,7 @@ cd lede
 ./scripts/feeds install -a >>../logs/feeds.log 2>&1
 cp ../lean.config .config
 make defconfig >../logs/config.log 2>&1
-for opt in TARGET_rockchip_armv8_DEVICE_toybrick_tb-rk3399prod LINUX_6_18 PACKAGE_sing-box PACKAGE_luci-app-passwall2; do
+grep -Fx '# CONFIG_USE_APK is not set' .config
+for opt in PACKAGE_opkg SIGNED_PACKAGES SIGNATURE_CHECK TARGET_rockchip_armv8_DEVICE_toybrick_tb-rk3399prod LINUX_6_18 PACKAGE_sing-box PACKAGE_luci-app-passwall2; do
   grep -Fx "CONFIG_$opt=y" .config
 done
