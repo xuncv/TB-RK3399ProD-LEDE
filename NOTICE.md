@@ -11,8 +11,13 @@
 ## 其他依赖
 
 - [Lean LEDE](https://github.com/coolsnowwolf/lede)、[LuCI](https://github.com/coolsnowwolf/luci)、[packages](https://github.com/coolsnowwolf/packages)、[routing](https://github.com/coolsnowwolf/routing)、[helloworld](https://github.com/fw876/helloworld)：固定提交写入 `SOURCES.sha256` 的归档名。
-- [Linux](https://www.kernel.org/) 6.18.66 及其补丁、LuCI 变更、第三方软件包按各自适用的许可证处理。修改脚本中涉及上游代码的部分也需要复核。
+- [Linux](https://www.kernel.org/) 6.18.y 及其补丁、LuCI 变更、第三方软件包按各自适用的许可证处理。修改脚本中涉及上游代码的部分也需要复核。
+- 刷机手册中的工具截图为历史操作记录的裁剪、脱敏和标注，工具界面与标识归原权利人所有，不属于本项目的重新授权范围。
 - 不提供 Rockchip Loader、U-Boot、trust 或厂商工具。分发二进制前须核对各项许可证、版权声明及对应源码、构建材料的提供义务。
+
+## 二进制分发复核（未通过）
+
+[6.18.69 测试构建](https://github.com/xuncv/TB-RK3399ProD-LEDE/actions/runs/50606395896) 的 `packages.manifest` 包含 `sing-box 1.14.10-1`（[配方声明 GPL-3.0-or-later](https://github.com/coolsnowwolf/packages/blob/aee39188ccfcf997dba0fd46b66fda0186f139aa/net/sing-box/Makefile)）以及 `r8169-firmware 20260910-2`（[打包规则](https://github.com/coolsnowwolf/lede/blob/b42f68093931a7e8925225419ae2920f5fcd2ccd/package/firmware/linux-firmware/realtek.mk)）。还需逐个核对固件文件的再分发条款及通知、板级文件授权、完整依赖清单和对应源码交付。版本与哈希清单不是完整对应源码。公开 Artifact 也可能构成分发，不能因为是测试版或保存期短就免除义务。未完成复核前不要转发镜像或创建正式 Release。
 
 ## 发布前检查
 

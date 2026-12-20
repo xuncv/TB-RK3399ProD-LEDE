@@ -30,6 +30,11 @@ for pkg in opkg sing-box luci-app-passwall2 kmod-nft-tproxy kmod-tun firewall4 e
 done
 [[ $(stat -c %s "$rootfs") == 134217728 && $(od -An -tx1 -N4 "$rootfs" | tr -d ' \n') == 68737173 ]]
 dest=$base/verified-lean-sysupgrade
+mode=local
+if [[ ${TB_KEY_ACTION:-} == public-only ]]; then
+  dest=$base/signing-request
+  mode=request
+fi
 [[ ! -e $dest && ! -L $dest ]]
 tmp=$(mktemp -d "$base/.pack.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
@@ -57,7 +62,7 @@ cp "$manifest" "$tmp/checked/packages.manifest"
 cp "$configs" "$tmp/checked/linux.config"
 cp lede/.config "$tmp/checked/lean.full.config"
 cp "$tmp"/*.txt "$tmp/checked/"
-bash upgrade/sign.sh "$tmp/checked"
+bash upgrade/sign.sh "$tmp/checked" "$mode"
 (cd "$tmp/checked" && sha256sum -c SHA256SUMS)
 mv -T "$tmp/checked" "$dest"
-echo 'verified-lean-sysupgrade: static checks only; not tested on the physical board.'
+echo "${dest##*/}: static checks only; not tested on the physical board."

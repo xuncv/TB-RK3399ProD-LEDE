@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline source checks. No OpenWrt checkout, signing key or hardware required."""
 import argparse
+import hashlib
 from pathlib import Path
 import re
 import subprocess
@@ -17,7 +18,19 @@ def run(*args):
     return subprocess.check_output(args, cwd=ROOT)
 
 
+# Only these reviewed, redacted screenshots may bypass the text check.
+IMAGES = {
+    'docs/images/loader-gpt.png': 'd1733adfaf813c2c6985c0e3787b255828d6148bba982df8fefef232c3bf7593',
+    'docs/images/backup-error.png': 'cea47badaf355b87880aa691a21f3efa5de3ba802316c5f92805a1df8511bf4a',
+    'docs/images/rootfs-retry.png': '3d751cf561383973c5f559eb53c9c2391d7dbc9a0765789648c77af6c5233402',
+    'docs/images/ubus.jpg': '9200ccc2ae0687e27eece5652d869f257eee88faec76893d9493465d4a4295c1',
+}
+
+
 def check_source(name, data):
+    if name in IMAGES:
+        require(hashlib.sha256(data).hexdigest() == IMAGES[name], f'Review modified image: {name}')
+        return
     require(len(data) < 128 * 1024 and b'\0' not in data, f'Binary or large file: {name}')
     text = data.decode('utf-8')
     require('\r' not in text, f'Expected LF line endings: {name}')
@@ -58,7 +71,7 @@ def main():
             require(blob == (ROOT / name).read_bytes(), f'Unstaged changes: {name}')
             tracked.add(name)
         require(names == tracked, f'Missing staged files: {sorted(names - tracked)}')
-        for sample in ('.github/workflows/unreviewed.yml', 'keys/firmware.sec', 'archives/source.tar.gz', 'lede/.config', 'inputs/boot/boot.cmd',
+        for sample in ('docs/images/raw.png', 'signing-request/manifest', '.github/workflows/unreviewed.yml', 'keys/firmware.sec', 'archives/source.tar.gz', 'lede/.config', 'inputs/boot/boot.cmd',
                        'logs/build.log', 'upgrade/private.key', 'docs/backup.tar.gz', 'verified-lean-sysupgrade/rootfs.img'):
             run('git', 'check-ignore', '--no-index', sample)
     print(f'Checked {len(names)} source files, 6 archives and 15 board manifest entries (offline).')

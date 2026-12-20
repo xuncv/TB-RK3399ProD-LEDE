@@ -12,6 +12,12 @@ unset PYTHONOPTIMIZE
 }
 case ${TB_KEY_ACTION:-} in
   init-key) [[ ! -e keys && ! -L keys ]] || { echo 'keys/ already exists; omit TB_KEY_ACTION.' >&2; exit 1; } ;;
+  public-only)
+    [[ -f keys/firmware.pub && -s keys/firmware.pub && ! -e keys/firmware.sec && ! -L keys/firmware.sec ]] || {
+      echo 'Offline signing requires only keys/firmware.pub; keep the secret on the signer.' >&2; exit 1;
+    }
+    [[ ! -e signing-request && ! -L signing-request ]] || { echo 'Move the existing signing request first.' >&2; exit 1; }
+    ;;
   '') [[ -s keys/firmware.pub && -s keys/firmware.sec ]] || { echo 'Restore keys/ or explicitly use TB_KEY_ACTION=init-key for a new installation.' >&2; exit 1; } ;;
   *) echo 'Unknown TB_KEY_ACTION.' >&2; exit 1 ;;
 esac
@@ -46,4 +52,8 @@ stage=pack
 status 'checking images'
 cd "$base"
 bash pack.sh
-status 'DONE: images checked, hardware not tested'
+if [[ ${TB_KEY_ACTION:-} == public-only ]]; then
+  status 'UNSIGNED: signing-request prepared; offline approval and signature required'
+else
+  status 'DONE: images checked, hardware not tested'
+fi

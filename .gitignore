@@ -22,6 +22,15 @@
 /docs/*
 !/docs/BUILD.md
 !/docs/SAFETY.md
+!/docs/FLASH.md
+!/docs/TROUBLESHOOTING.md
+!/docs/SIGNING.md
+!/docs/images/
+/docs/images/*
+!/docs/images/loader-gpt.png
+!/docs/images/backup-error.png
+!/docs/images/rootfs-retry.png
+!/docs/images/ubus.jpg
 !/scripts/
 /scripts/*
 !/scripts/board.py
@@ -35,3 +44,4 @@
 !/upgrade/platform.sh
 !/upgrade/sign.sh
 !/upgrade/test.py
+!/upgrade/test-detached.sh

@@ -54,7 +54,9 @@ OFFLINE=1 make prepare
 
 ## 编译与签名
 
-只在**全新、独立的签名体系**中初始化密钥：
+**长期维护优先使用[仅公钥构建与离线签名](SIGNING.md)。** 在全新工作区准备 `keys/firmware.pub`，运行 `TB_KEY_ACTION=public-only JOBS=4 make build` 只生成 `signing-request/`；需另行审核、回填签名并运行模拟测试。这一模式与下述本地密钥模式互斥。不要把生产私钥交给日常编译机。
+
+以下是隔离测试或整套环境都受信任时的本地签名模式。只在**全新、独立的签名体系**中初始化密钥：
 
 ```bash
 TB_KEY_ACTION=init-key JOBS=8 make build

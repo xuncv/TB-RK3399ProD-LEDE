@@ -14,9 +14,17 @@ if [[ ${1:-} == init-key ]]; then
   mkdir -m 700 keys
   (umask 077; "$usign" -G -s keys/firmware.sec -p keys/firmware.pub -c 'Toybrick TB-RK3399ProD 16GB firmware v1')
 fi
-[[ -s keys/firmware.sec && -s keys/firmware.pub ]] || { echo 'Restore original keys/ or bootstrap a NEW installation with init-key.' >&2; exit 1; }
+[[ -f keys/firmware.pub && -s keys/firmware.pub ]] || { echo 'Missing keys/firmware.pub' >&2; exit 1; }
 [[ ! -e $pub ]] || cmp keys/firmware.pub "$pub"
-[[ $("$usign" -F -p keys/firmware.pub) == $("$usign" -F -s keys/firmware.sec) ]]
+fingerprint=$("$usign" -F -p keys/firmware.pub)
+[[ -n $fingerprint ]]
+if [[ ${1:-} == public-only ]]; then
+  [[ ! -e keys/firmware.sec && ! -L keys/firmware.sec ]]
+else
+  [[ -s keys/firmware.sec ]] || { echo 'Missing signing key; refusing to regenerate it.' >&2; exit 1; }
+  secret_fingerprint=$("$usign" -F -s keys/firmware.sec)
+  [[ $fingerprint == "$secret_fingerprint" ]]
+fi
 install -Dm644 keys/firmware.pub "$pub"
 install -Dm644 upgrade/platform.sh lede/files/lib/upgrade/platform.sh
 # Never try to mount partition 1 (uboot) to recover a config on this board.
